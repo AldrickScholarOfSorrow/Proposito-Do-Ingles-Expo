@@ -11,6 +11,7 @@ import { MidiasPage } from './pages/MidiasPage'
 import { LivrosPage } from './pages/LivrosPage'
 import { SobrePage } from './pages/SobrePage'
 import { LoginPage } from './pages/LoginPage'
+import { AdminReauthPage } from './pages/AdminReauthPage'
 import { AdminConteudosPage } from './pages/AdminConteudosPage'
 import { supabase } from './services/supabase'
 import { theme } from './visual/theme'
@@ -19,12 +20,14 @@ export default function App() {
   const [activePage, setActivePage] = useState('home')
   const [gameSelection, setGameSelection] = useState(null)
   const [session, setSession] = useState(null)
+  const [adminAccessGranted, setAdminAccessGranted] = useState(false)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
 
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
+      if (!nextSession) setAdminAccessGranted(false)
     })
 
     return () => data.subscription.unsubscribe()
@@ -34,6 +37,7 @@ export default function App() {
 
   const navigate = (page) => {
     setGameSelection(null)
+    if (page !== 'admin') setAdminAccessGranted(false)
     setActivePage(page)
   }
 
@@ -58,8 +62,34 @@ export default function App() {
     if (activePage === 'midias') return <MidiasPage />
     if (activePage === 'livros') return <LivrosPage />
     if (activePage === 'sobre') return <SobrePage />
-    if (activePage === 'login') return <LoginPage onNavigate={navigate} session={session} isAdmin={isAdmin} />
-    if (activePage === 'admin' && isAdmin) return <AdminConteudosPage onBack={() => navigate('conteudo')} />
+    if (activePage === 'login') return <LoginPage onNavigate={navigate} session={session} />
+    if (activePage === 'admin-auth' && session && isAdmin) {
+      return (
+        <AdminReauthPage
+          session={session}
+          onCancel={() => navigate('login')}
+          onVerified={() => {
+            setAdminAccessGranted(true)
+            navigate('admin')
+          }}
+        />
+      )
+    }
+    if (activePage === 'admin' && isAdmin && adminAccessGranted) {
+      return <AdminConteudosPage onBack={() => navigate('conteudo')} />
+    }
+    if (activePage === 'admin' && isAdmin) {
+      return (
+        <AdminReauthPage
+          session={session}
+          onCancel={() => navigate('login')}
+          onVerified={() => {
+            setAdminAccessGranted(true)
+            navigate('admin')
+          }}
+        />
+      )
+    }
     return <HomePage />
   }
 
