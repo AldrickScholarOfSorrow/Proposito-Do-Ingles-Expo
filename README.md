@@ -108,6 +108,7 @@ Proposito-Do-Ingles-Expo/
 │   ├── QuizGamePage.js
 │   ├── SobrePage.js
 │   ├── LoginPage.js
+│   ├── AdminReauthPage.js
 │   └── AdminConteudosPage.js
 ├── services/
 │   ├── gameData.js
@@ -133,11 +134,11 @@ O cabeçalho compartilhado permite trocar entre Início, Jogos, Conteúdo e Sobr
 
 ### Login geral
 
-O cabeçalho apresenta um botão **Entrar** na extremidade direita. Ele abre uma tela de autenticação com campos de e-mail e senha conectada ao Supabase.
+O cabeçalho apresenta um botão **Entrar** na extremidade direita. Ele abre uma tela de autenticação com campos de e-mail e senha conectada ao Supabase. Depois do login, o mesmo botão abre o perfil básico, que mostra o e-mail e oferece a opção de sair da conta.
 
 A sessão é persistida no dispositivo por meio do AsyncStorage. Usuários autenticados podem visualizar os conteúdos carregados da tabela `conteudos`.
 
-O usuário marcado com `app_metadata.role = "admin"` é direcionado à área administrativa. Essa área permite adicionar ou remover vídeos e livros. Para vídeos, o administrador pode colar o link completo do YouTube; o aplicativo extrai e salva o ID necessário automaticamente. As regras RLS continuam sendo responsáveis pela proteção real das operações no banco.
+Quando a sessão pertence ao usuário com `app_metadata.role = "admin"`, aparece ao lado do botão de perfil uma engrenagem. A sessão persistida pode manter esse ícone visível entre aberturas do app; a engrenagem pede a senha novamente e confirma o papel do usuário no Supabase antes de abrir a área administrativa. Essa área permite adicionar ou remover vídeos e livros. Para vídeos, o administrador pode colar o link completo do YouTube; o aplicativo extrai e salva o ID necessário automaticamente. Usuários autenticados podem tocar em um vídeo para reproduzi-lo em um player incorporado no app. No Expo Go/Snack, o player informa o referer da aplicação para atender à exigência de identificação do YouTube. Ao criar um build próprio, atualize esse referer para o identificador Android/iOS do aplicativo. As regras RLS continuam sendo responsáveis pela proteção real das operações no banco.
 
 Os dados públicos de conexão ficam em [supabase.js](./services/supabase.js). A chave utilizada é a Publishable/Anon key, que pode ser exposta no aplicativo. A chave `service_role` e a senha administrativa nunca devem ser incluídas no projeto.
 

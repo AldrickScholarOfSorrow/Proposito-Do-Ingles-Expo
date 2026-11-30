@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { theme } from '../visual/theme'
 import { supabase } from '../services/supabase'
 
-export function LoginPage({ onNavigate, session, isAdmin }) {
+export function LoginPage({ onNavigate, session }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (isAdmin) onNavigate('admin')
-  }, [isAdmin])
 
   const login = async () => {
     if (!email.trim() || !password) {
@@ -30,23 +26,24 @@ export function LoginPage({ onNavigate, session, isAdmin }) {
       return
     }
 
-    onNavigate('conteudo')
+    onNavigate('login')
   }
 
   const logout = async () => {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      Alert.alert('Não foi possível sair', error.message)
+      return
+    }
     onNavigate('home')
   }
 
   if (session) {
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable onPress={() => onNavigate('home')}><Text style={styles.back}>‹ Voltar</Text></Pressable>
         <View style={styles.card}>
-          <Text style={styles.eyebrow}>CONTA CONECTADA</Text>
+          <Text style={styles.eyebrow}>MEU PERFIL</Text>
           <Text style={styles.title}>{session.user.email}</Text>
-          <Text style={styles.copy}>{isAdmin ? 'Administrador conectado.' : 'Usuário conectado.'}</Text>
-          {isAdmin && <Pressable onPress={() => onNavigate('admin')} style={styles.loginButton}><Text style={styles.loginButtonText}>Gerenciar conteúdos</Text></Pressable>}
           <Pressable onPress={logout} style={styles.logoutButton}><Text style={styles.logoutButtonText}>Sair da conta</Text></Pressable>
         </View>
       </ScrollView>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { WebView } from 'react-native-webview'
 import { theme } from '../visual/theme'
 import { supabase } from '../services/supabase'
 
 export function ConteudoPage({ onNavigate, session }) {
   const [conteudos, setConteudos] = useState([])
   const [loading, setLoading] = useState(Boolean(session))
+  const [playingContentId, setPlayingContentId] = useState(null)
 
   useEffect(() => {
     if (!session) {
@@ -63,23 +65,49 @@ export function ConteudoPage({ onNavigate, session }) {
       {!loading && !conteudos.length ? (
         <View style={styles.empty}><Text style={styles.emptyText}>Nenhum conteúdo disponível no momento.</Text></View>
       ) : null}
-      {conteudos.map((item) => (
-        <Pressable
-          key={item.id}
-          disabled={item.tipo !== 'video' || !item.youtube_id}
-          onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${item.youtube_id}`)}
-          style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-        >
-          <View style={[styles.symbol, { backgroundColor: item.tipo === 'livro' ? theme.red : theme.navy }]}>
-            <Text style={styles.symbolText}>{item.tipo === 'livro' ? 'L' : 'V'}</Text>
+      {conteudos.map((item) => {
+        const isVideo = item.tipo === 'video' && item.youtube_id
+        const isPlaying = playingContentId === item.id
+
+        return (
+          <View key={item.id} style={styles.contentCard}>
+            <Pressable
+              accessibilityRole={isVideo ? 'button' : undefined}
+              accessibilityLabel={isPlaying ? `Fechar vídeo: ${item.titulo}` : `Assistir vídeo: ${item.titulo}`}
+              disabled={!isVideo}
+              onPress={() => setPlayingContentId(isPlaying ? null : item.id)}
+              style={({ pressed }) => [styles.item, isPlaying && styles.itemOpen, pressed && styles.pressed]}
+            >
+              <View style={[styles.symbol, { backgroundColor: item.tipo === 'livro' ? theme.red : theme.navy }]}>
+                <Text style={styles.symbolText}>{item.tipo === 'livro' ? 'L' : 'V'}</Text>
+              </View>
+              <View style={styles.itemText}>
+                <Text style={styles.itemTitle}>{item.titulo}</Text>
+                <Text style={styles.itemCopy}>
+                  {item.tipo === 'livro' ? 'Material de leitura' : isPlaying ? 'Toque para fechar o vídeo' : 'Toque para assistir'}
+                </Text>
+              </View>
+              {isVideo ? <Text style={styles.arrow}>{isPlaying ? '×' : '▶'}</Text> : null}
+            </Pressable>
+            {isPlaying ? (
+              <View style={styles.playerFrame}>
+                <WebView
+                  source={{
+                    uri: `https://www.youtube.com/embed/${encodeURIComponent(item.youtube_id)}?playsinline=1`,
+                    headers: { Referer: 'https://host.exp.exponent/' },
+                  }}
+                  style={styles.player}
+                  javaScriptEnabled
+                  domStorageEnabled
+                  allowsFullscreenVideo
+                  allowsInlineMediaPlayback
+                  mediaPlaybackRequiresUserAction
+                />
+              </View>
+            ) : null}
           </View>
-          <View style={styles.itemText}>
-            <Text style={styles.itemTitle}>{item.titulo}</Text>
-            <Text style={styles.itemCopy}>{item.tipo === 'livro' ? 'Material de leitura' : 'Vídeo educativo'}</Text>
-          </View>
-          {item.tipo === 'video' && item.youtube_id ? <Text style={styles.arrow}>›</Text> : null}
-        </Pressable>
-      ))}
+        )
+      })}
     </ScrollView>
   )
 }
@@ -96,7 +124,11 @@ const styles = StyleSheet.create({
   loginButtonText: { color: theme.white, fontSize: 14, fontWeight: '900' },
   lockedAreas: { gap: 12 },
   lockedItem: { minHeight: 94, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: '#F1EDE4', opacity: 0.72 },
-  item: { minHeight: 94, marginBottom: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: theme.white },
+  item: { minHeight: 94, marginBottom: 0, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.white },
+  contentCard: { marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: theme.white },
+  itemOpen: { marginBottom: 0, borderWidth: 0, borderRadius: 0 },
+  playerFrame: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000000' },
+  player: { flex: 1, backgroundColor: '#000000' },
   empty: { padding: 20, borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: theme.white },
   emptyText: { color: theme.muted, textAlign: 'center' },
   arrow: { color: theme.red, fontSize: 28, lineHeight: 30 },
