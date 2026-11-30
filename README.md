@@ -118,7 +118,8 @@ Proposito-Do-Ingles-Expo/
 │   ├── gameData.js
 │   └── supabase.js
 ├── supabase/
-│   └── games_schema.sql
+│   ├── games_schema.sql
+│   └── games_seed.sql
 ├── utils/
 │   └── githubGames.js
 └── visual/
@@ -179,7 +180,9 @@ Em caso de falha de rede, formato inválido ou ausência de dados, o aplicativo 
 
 O utilitário [githubGames.js](./utils/githubGames.js) também contém URLs e funções auxiliares para carregar, interpretar e embaralhar os dados dos jogos.
 
-Os arquivos locais em `DadosJogos/` contêm as mesmas estruturas em arrays JavaScript. O esquema inicial para migrar esses registros para três tabelas do Supabase (`quiz_questions`, `drag_questions` e `hangman_words`) está em [games_schema.sql](./supabase/games_schema.sql). Esse script cria as tabelas, habilita RLS, permite leitura pública para os jogos e limita inserção, edição e remoção ao usuário com `app_metadata.role = "admin"`. Ele ainda precisa ser executado no SQL Editor do projeto Supabase; a aplicação continua usando a fonte remota até a migração de dados e a troca do serviço de carregamento.
+Os arquivos locais em `DadosJogos/` contêm as mesmas estruturas em arrays JavaScript. O esquema inicial para migrar esses registros para três tabelas do Supabase (`quiz_questions`, `drag_questions` e `hangman_words`) está em [games_schema.sql](./supabase/games_schema.sql). Esse script cria as tabelas, habilita RLS, permite leitura pública para os jogos e limita inserção, edição e remoção ao usuário com `app_metadata.role = "admin"`.
+
+Para carregar em lote as 96 perguntas, 90 frases e 60 palavras existentes, execute [games_seed.sql](./supabase/games_seed.sql) no SQL Editor do Supabase **depois** do esquema. O script ignora registros já existentes com a mesma categoria e texto para evitar duplicações. A aplicação continua usando a fonte remota até a troca do serviço de carregamento.
 
 ## Identidade visual
 
