@@ -111,6 +111,7 @@ Proposito-Do-Ingles-Expo/
 │   ├── LoginPage.js
 │   ├── AdminReauthPage.js
 │   ├── AdminConteudosPage.js
+│   ├── AdminContentEditorPage.js
 │   ├── AdminGamesPage.js
 │   └── AdminGameEditorPage.js
 ├── services/
@@ -145,9 +146,9 @@ A sessão é persistida no dispositivo por meio do AsyncStorage. Usuários auten
 
 Quando a sessão pertence ao usuário com `app_metadata.role = "admin"`, aparece ao lado do botão de perfil uma engrenagem. A sessão persistida pode manter esse ícone visível entre aberturas do app; a engrenagem pede a senha novamente e confirma o papel do usuário no Supabase antes de abrir a área administrativa.
 
-No painel administrativo, o botão **Editar jogos** leva à seleção entre múltipla escolha, montar frase e forca. O editor permite escolher o nível A1, B1 ou C1 e adicionar, editar ou remover itens. Os campos mudam conforme o jogo: pergunta e quatro alternativas com indicação da resposta correta; frase com dica opcional; ou palavra com pista. A tela consulta as tabelas `quiz_questions`, `drag_questions` e `hangman_words` do Supabase, então essas tabelas precisam ter sido criadas pelo script `supabase/games_schema.sql`.
+Na área de administração, o usuário escolhe entre editar jogos, mídias ou livros. A opção de jogos leva à seleção entre múltipla escolha, montar frase e forca. O editor permite escolher o nível A1, B1 ou C1 e adicionar, editar ou remover itens. Os campos mudam conforme o jogo: pergunta e quatro alternativas com indicação da resposta correta; frase com dica opcional; ou palavra com pista. A tela consulta as tabelas `quiz_questions`, `drag_questions` e `hangman_words` do Supabase, então essas tabelas precisam ter sido criadas pelo script `supabase/games_schema.sql`.
 
-O painel também permite adicionar ou remover vídeos e livros. Para vídeos, o administrador pode colar o link completo do YouTube; o aplicativo extrai e salva o ID necessário automaticamente. Usuários autenticados podem tocar em um vídeo para reproduzi-lo em um player incorporado no app. No Expo Go/Snack, o player informa o referer da aplicação para atender à exigência de identificação do YouTube. Ao criar um build próprio, atualize esse referer para o identificador Android/iOS do aplicativo. As regras RLS continuam sendo responsáveis pela proteção real das operações no banco.
+As opções **Editar mídias** e **Editar livros** abrem editores próprios com criação, edição e remoção, usando a tabela `conteudos`. No caso de vídeos, o administrador pode colar o link completo do YouTube; o aplicativo extrai e salva o ID automaticamente. Usuários autenticados podem tocar em um vídeo para reproduzi-lo em um player incorporado no app. No Expo Go/Snack, o player informa o referer da aplicação para atender à exigência de identificação do YouTube. Ao criar um build próprio, atualize esse referer para o identificador Android/iOS do aplicativo. As regras RLS continuam sendo responsáveis pela proteção real das operações no banco.
 
 Os dados públicos de conexão ficam em [supabase.js](./services/supabase.js). A chave utilizada é a Publishable/Anon key, que pode ser exposta no aplicativo. A chave `service_role` e a senha administrativa nunca devem ser incluídas no projeto.
 

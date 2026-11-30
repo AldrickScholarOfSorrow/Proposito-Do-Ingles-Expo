@@ -15,6 +15,7 @@ import { AdminReauthPage } from './pages/AdminReauthPage'
 import { AdminConteudosPage } from './pages/AdminConteudosPage'
 import { AdminGamesPage } from './pages/AdminGamesPage'
 import { AdminGameEditorPage } from './pages/AdminGameEditorPage'
+import { AdminContentEditorPage } from './pages/AdminContentEditorPage'
 import { supabase } from './services/supabase'
 import { theme } from './visual/theme'
 
@@ -24,6 +25,7 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [adminAccessGranted, setAdminAccessGranted] = useState(false)
   const [selectedAdminGame, setSelectedAdminGame] = useState(null)
+  const [selectedAdminContentType, setSelectedAdminContentType] = useState(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -40,12 +42,13 @@ export default function App() {
 
   const navigate = (page) => {
     setGameSelection(null)
-    const adminPages = ['admin', 'admin-auth', 'admin-games', 'admin-game-editor']
+    const adminPages = ['admin', 'admin-auth', 'admin-games', 'admin-game-editor', 'admin-content-editor']
     if (page === 'admin-auth' || !adminPages.includes(page)) {
       setAdminAccessGranted(false)
     }
     if (!adminPages.includes(page)) {
       setSelectedAdminGame(null)
+      setSelectedAdminContentType(null)
     }
     setActivePage(page)
   }
@@ -87,8 +90,20 @@ export default function App() {
     if (activePage === 'admin' && isAdmin && adminAccessGranted) {
       return (
         <AdminConteudosPage
-          onBack={() => navigate('conteudo')}
+          onBack={() => navigate('home')}
           onEditGames={() => navigate('admin-games')}
+          onEditContent={(contentType) => {
+            setSelectedAdminContentType(contentType)
+            navigate('admin-content-editor')
+          }}
+        />
+      )
+    }
+    if (activePage === 'admin-content-editor' && isAdmin && adminAccessGranted && selectedAdminContentType) {
+      return (
+        <AdminContentEditorPage
+          contentType={selectedAdminContentType}
+          onBack={() => navigate('admin')}
         />
       )
     }
