@@ -30,7 +30,7 @@ function getYouTubeVideoId(value) {
   }
 }
 
-export function AdminConteudosPage({ onBack }) {
+export function AdminConteudosPage({ onBack, onEditGames }) {
   const [titulo, setTitulo] = useState('')
   const [tipo, setTipo] = useState('video')
   const [youtubeUrl, setYoutubeUrl] = useState('')
@@ -94,6 +94,10 @@ export function AdminConteudosPage({ onBack }) {
       <Pressable onPress={onBack}><Text style={styles.back}>‹ Voltar</Text></Pressable>
       <Text style={styles.eyebrow}>ADMINISTRADOR</Text>
       <Text style={styles.title}>Gerenciar conteúdos</Text>
+      <Pressable onPress={onEditGames} style={({ pressed }) => [styles.gamesButton, pressed && styles.pressed]}>
+        <Text style={styles.gamesButtonTitle}>Editar jogos</Text>
+        <Text style={styles.gamesButtonCopy}>Gerencie perguntas, frases e palavras dos jogos.</Text>
+      </Pressable>
 
       <View style={styles.form}>
         <Text style={styles.label}>Título</Text>
@@ -142,6 +146,9 @@ const styles = StyleSheet.create({
   back: { marginBottom: 18, color: theme.navy, fontSize: 16, fontWeight: '800' },
   eyebrow: { color: theme.red, fontSize: 10, fontWeight: '900', letterSpacing: 1.4 },
   title: { marginTop: 8, marginBottom: 18, color: theme.ink, fontFamily: 'serif', fontSize: 30 },
+  gamesButton: { marginBottom: 18, padding: 16, borderWidth: 1, borderColor: '#CAD7E9', borderRadius: 8, backgroundColor: '#F5F8FF' },
+  gamesButtonTitle: { color: theme.navy, fontSize: 16, fontWeight: '900' },
+  gamesButtonCopy: { marginTop: 5, color: theme.muted, fontSize: 13, lineHeight: 18 },
   form: { marginBottom: 20, padding: 16, borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: theme.white },
   label: { marginTop: 10, marginBottom: 7, color: theme.navy, fontSize: 13, fontWeight: '900' },
   input: { minHeight: 48, paddingHorizontal: 12, borderWidth: 1, borderColor: '#CAD7E9', borderRadius: 7, backgroundColor: '#F5F8FF' },
@@ -159,4 +166,5 @@ const styles = StyleSheet.create({
   rowType: { marginTop: 4, color: theme.muted, fontSize: 12 },
   removeButton: { paddingHorizontal: 10, paddingVertical: 8 },
   removeText: { color: theme.red, fontWeight: '900' },
+  pressed: { opacity: 0.78 },
 })

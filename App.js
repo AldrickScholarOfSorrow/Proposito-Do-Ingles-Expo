@@ -13,6 +13,8 @@ import { SobrePage } from './pages/SobrePage'
 import { LoginPage } from './pages/LoginPage'
 import { AdminReauthPage } from './pages/AdminReauthPage'
 import { AdminConteudosPage } from './pages/AdminConteudosPage'
+import { AdminGamesPage } from './pages/AdminGamesPage'
+import { AdminGameEditorPage } from './pages/AdminGameEditorPage'
 import { supabase } from './services/supabase'
 import { theme } from './visual/theme'
 
@@ -21,6 +23,7 @@ export default function App() {
   const [gameSelection, setGameSelection] = useState(null)
   const [session, setSession] = useState(null)
   const [adminAccessGranted, setAdminAccessGranted] = useState(false)
+  const [selectedAdminGame, setSelectedAdminGame] = useState(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -37,7 +40,13 @@ export default function App() {
 
   const navigate = (page) => {
     setGameSelection(null)
-    if (page !== 'admin') setAdminAccessGranted(false)
+    const adminPages = ['admin', 'admin-auth', 'admin-games', 'admin-game-editor']
+    if (page === 'admin-auth' || !adminPages.includes(page)) {
+      setAdminAccessGranted(false)
+    }
+    if (!adminPages.includes(page)) {
+      setSelectedAdminGame(null)
+    }
     setActivePage(page)
   }
 
@@ -76,7 +85,31 @@ export default function App() {
       )
     }
     if (activePage === 'admin' && isAdmin && adminAccessGranted) {
-      return <AdminConteudosPage onBack={() => navigate('conteudo')} />
+      return (
+        <AdminConteudosPage
+          onBack={() => navigate('conteudo')}
+          onEditGames={() => navigate('admin-games')}
+        />
+      )
+    }
+    if (activePage === 'admin-games' && isAdmin && adminAccessGranted) {
+      return (
+        <AdminGamesPage
+          onBack={() => navigate('admin')}
+          onSelectGame={(gameType) => {
+            setSelectedAdminGame(gameType)
+            navigate('admin-game-editor')
+          }}
+        />
+      )
+    }
+    if (activePage === 'admin-game-editor' && isAdmin && adminAccessGranted && selectedAdminGame) {
+      return (
+        <AdminGameEditorPage
+          gameType={selectedAdminGame}
+          onBack={() => navigate('admin-games')}
+        />
+      )
     }
     if (activePage === 'admin' && isAdmin) {
       return (

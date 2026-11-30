@@ -97,6 +97,7 @@ Proposito-Do-Ingles-Expo/
 ├── app.json
 ├── package.json
 ├── assets/
+├── DadosJogos/
 ├── pages/
 │   ├── ConteudoPage.js
 │   ├── DragGamePage.js
@@ -109,10 +110,14 @@ Proposito-Do-Ingles-Expo/
 │   ├── SobrePage.js
 │   ├── LoginPage.js
 │   ├── AdminReauthPage.js
-│   └── AdminConteudosPage.js
+│   ├── AdminConteudosPage.js
+│   ├── AdminGamesPage.js
+│   └── AdminGameEditorPage.js
 ├── services/
 │   ├── gameData.js
 │   └── supabase.js
+├── supabase/
+│   └── games_schema.sql
 ├── utils/
 │   └── githubGames.js
 └── visual/
@@ -138,7 +143,11 @@ O cabeçalho apresenta um botão **Entrar** na extremidade direita. Ele abre uma
 
 A sessão é persistida no dispositivo por meio do AsyncStorage. Usuários autenticados podem visualizar os conteúdos carregados da tabela `conteudos`.
 
-Quando a sessão pertence ao usuário com `app_metadata.role = "admin"`, aparece ao lado do botão de perfil uma engrenagem. A sessão persistida pode manter esse ícone visível entre aberturas do app; a engrenagem pede a senha novamente e confirma o papel do usuário no Supabase antes de abrir a área administrativa. Essa área permite adicionar ou remover vídeos e livros. Para vídeos, o administrador pode colar o link completo do YouTube; o aplicativo extrai e salva o ID necessário automaticamente. Usuários autenticados podem tocar em um vídeo para reproduzi-lo em um player incorporado no app. No Expo Go/Snack, o player informa o referer da aplicação para atender à exigência de identificação do YouTube. Ao criar um build próprio, atualize esse referer para o identificador Android/iOS do aplicativo. As regras RLS continuam sendo responsáveis pela proteção real das operações no banco.
+Quando a sessão pertence ao usuário com `app_metadata.role = "admin"`, aparece ao lado do botão de perfil uma engrenagem. A sessão persistida pode manter esse ícone visível entre aberturas do app; a engrenagem pede a senha novamente e confirma o papel do usuário no Supabase antes de abrir a área administrativa.
+
+No painel administrativo, o botão **Editar jogos** leva à seleção entre múltipla escolha, montar frase e forca. O editor permite escolher o nível A1, B1 ou C1 e adicionar, editar ou remover itens. Os campos mudam conforme o jogo: pergunta e quatro alternativas com indicação da resposta correta; frase com dica opcional; ou palavra com pista. A tela consulta as tabelas `quiz_questions`, `drag_questions` e `hangman_words` do Supabase, então essas tabelas precisam ter sido criadas pelo script `supabase/games_schema.sql`.
+
+O painel também permite adicionar ou remover vídeos e livros. Para vídeos, o administrador pode colar o link completo do YouTube; o aplicativo extrai e salva o ID necessário automaticamente. Usuários autenticados podem tocar em um vídeo para reproduzi-lo em um player incorporado no app. No Expo Go/Snack, o player informa o referer da aplicação para atender à exigência de identificação do YouTube. Ao criar um build próprio, atualize esse referer para o identificador Android/iOS do aplicativo. As regras RLS continuam sendo responsáveis pela proteção real das operações no banco.
 
 Os dados públicos de conexão ficam em [supabase.js](./services/supabase.js). A chave utilizada é a Publishable/Anon key, que pode ser exposta no aplicativo. A chave `service_role` e a senha administrativa nunca devem ser incluídas no projeto.
 
@@ -168,6 +177,8 @@ O conteúdo é interpretado como um array JavaScript contendo objetos agrupados 
 Em caso de falha de rede, formato inválido ou ausência de dados, o aplicativo mostra uma tela de erro com opção de tentar novamente.
 
 O utilitário [githubGames.js](./utils/githubGames.js) também contém URLs e funções auxiliares para carregar, interpretar e embaralhar os dados dos jogos.
+
+Os arquivos locais em `DadosJogos/` contêm as mesmas estruturas em arrays JavaScript. O esquema inicial para migrar esses registros para três tabelas do Supabase (`quiz_questions`, `drag_questions` e `hangman_words`) está em [games_schema.sql](./supabase/games_schema.sql). Esse script cria as tabelas, habilita RLS, permite leitura pública para os jogos e limita inserção, edição e remoção ao usuário com `app_metadata.role = "admin"`. Ele ainda precisa ser executado no SQL Editor do projeto Supabase; a aplicação continua usando a fonte remota até a migração de dados e a troca do serviço de carregamento.
 
 ## Identidade visual
 
