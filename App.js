@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SafeAreaView, StatusBar, StyleSheet, View } from 'react-native'
 import { AppHeader } from './visual/AppHeader'
 import { HomePage } from './pages/HomePage'
@@ -10,11 +10,27 @@ import { ConteudoPage } from './pages/ConteudoPage'
 import { MidiasPage } from './pages/MidiasPage'
 import { LivrosPage } from './pages/LivrosPage'
 import { SobrePage } from './pages/SobrePage'
+import { LoginPage } from './pages/LoginPage'
+import { AdminConteudosPage } from './pages/AdminConteudosPage'
+import { supabase } from './services/supabase'
 import { theme } from './visual/theme'
 
 export default function App() {
   const [activePage, setActivePage] = useState('home')
   const [gameSelection, setGameSelection] = useState(null)
+  const [session, setSession] = useState(null)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession)
+    })
+
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const isAdmin = session?.user?.app_metadata?.role === 'admin'
 
   const navigate = (page) => {
     setGameSelection(null)
@@ -38,17 +54,19 @@ export default function App() {
     if (activePage === 'jogos') {
       return <GameSelectionPage onStartGame={startGame} />
     }
-    if (activePage === 'conteudo') return <ConteudoPage onNavigate={navigate} />
+    if (activePage === 'conteudo') return <ConteudoPage onNavigate={navigate} session={session} />
     if (activePage === 'midias') return <MidiasPage />
     if (activePage === 'livros') return <LivrosPage />
     if (activePage === 'sobre') return <SobrePage />
+    if (activePage === 'login') return <LoginPage onNavigate={navigate} session={session} isAdmin={isAdmin} />
+    if (activePage === 'admin' && isAdmin) return <AdminConteudosPage onBack={() => navigate('conteudo')} />
     return <HomePage />
   }
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
-      <AppHeader activePage={activePage} onNavigate={navigate} />
+      <AppHeader activePage={activePage} onNavigate={navigate} session={session} isAdmin={isAdmin} />
       <View style={styles.page}>{renderPage()}</View>
     </SafeAreaView>
   )

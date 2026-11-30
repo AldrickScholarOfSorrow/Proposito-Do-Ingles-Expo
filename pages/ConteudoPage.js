@@ -1,22 +1,85 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { theme } from '../visual/theme'
+import { supabase } from '../services/supabase'
 
-export function ConteudoPage({ onNavigate }) {
+export function ConteudoPage({ onNavigate, session }) {
+  const [conteudos, setConteudos] = useState([])
+  const [loading, setLoading] = useState(Boolean(session))
+
+  useEffect(() => {
+    if (!session) {
+      setConteudos([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    supabase
+      .from('conteudos')
+      .select('*')
+      .order('titulo')
+      .then(({ data, error }) => {
+        if (!error) setConteudos(data || [])
+        setLoading(false)
+      })
+  }, [session])
+
+  if (!session) {
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.eyebrow}>CONTEÚDO</Text>
+        <Text style={styles.title}>Conteúdos exclusivos</Text>
+        <View style={styles.loginPrompt}>
+          <Text style={styles.loginPromptTitle}>Junte-se a nós para mais conteúdos</Text>
+          <Text style={styles.loginPromptCopy}>Faça login para acompanhar novos materiais, conteúdos exclusivos e novidades de estudo.</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onNavigate('login')}
+            style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.loginButtonText}>Fazer login</Text>
+          </Pressable>
+        </View>
+        <View style={styles.lockedAreas}>
+          <View style={styles.lockedItem}>
+            <View style={[styles.symbol, { backgroundColor: theme.navy }]}><Text style={styles.symbolText}>V</Text></View>
+            <View style={styles.itemText}><Text style={styles.itemTitle}>Vídeos e músicas</Text><Text style={styles.itemCopy}>Disponível após fazer login.</Text></View>
+          </View>
+          <View style={styles.lockedItem}>
+            <View style={[styles.symbol, { backgroundColor: theme.red }]}><Text style={styles.symbolText}>L</Text></View>
+            <View style={styles.itemText}><Text style={styles.itemTitle}>Livros</Text><Text style={styles.itemCopy}>Disponível após fazer login.</Text></View>
+          </View>
+        </View>
+      </ScrollView>
+    )
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.eyebrow}>CONTEÚDO</Text>
       <Text style={styles.title}>Escolha por onde estudar</Text>
-      <Text style={styles.copy}>Material de apoio organizado para praticar inglês no seu ritmo.</Text>
-      <Pressable onPress={() => onNavigate('midias')} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
-        <View style={[styles.symbol, { backgroundColor: theme.navy }]}><Text style={styles.symbolText}>V</Text></View>
-        <View style={styles.itemText}><Text style={styles.itemTitle}>Vídeos e músicas</Text><Text style={styles.itemCopy}>Conteúdo audiovisual para ouvir, acompanhar e praticar.</Text></View>
-        <Text style={styles.arrow}>›</Text>
-      </Pressable>
-      <Pressable onPress={() => onNavigate('livros')} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
-        <View style={[styles.symbol, { backgroundColor: theme.red }]}><Text style={styles.symbolText}>L</Text></View>
-        <View style={styles.itemText}><Text style={styles.itemTitle}>Livros</Text><Text style={styles.itemCopy}>Textos e materiais para ampliar vocabulário e leitura.</Text></View>
-        <Text style={styles.arrow}>›</Text>
-      </Pressable>
+      {loading ? <ActivityIndicator color={theme.navy} /> : null}
+      {!loading && !conteudos.length ? (
+        <View style={styles.empty}><Text style={styles.emptyText}>Nenhum conteúdo disponível no momento.</Text></View>
+      ) : null}
+      {conteudos.map((item) => (
+        <Pressable
+          key={item.id}
+          disabled={item.tipo !== 'video' || !item.youtube_id}
+          onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${item.youtube_id}`)}
+          style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+        >
+          <View style={[styles.symbol, { backgroundColor: item.tipo === 'livro' ? theme.red : theme.navy }]}>
+            <Text style={styles.symbolText}>{item.tipo === 'livro' ? 'L' : 'V'}</Text>
+          </View>
+          <View style={styles.itemText}>
+            <Text style={styles.itemTitle}>{item.titulo}</Text>
+            <Text style={styles.itemCopy}>{item.tipo === 'livro' ? 'Material de leitura' : 'Vídeo educativo'}</Text>
+          </View>
+          {item.tipo === 'video' && item.youtube_id ? <Text style={styles.arrow}>›</Text> : null}
+        </Pressable>
+      ))}
     </ScrollView>
   )
 }
@@ -26,12 +89,22 @@ const styles = StyleSheet.create({
   eyebrow: { color: theme.red, fontSize: 10, fontWeight: '900', letterSpacing: 1.4 },
   title: { marginTop: 8, color: theme.ink, fontFamily: 'serif', fontSize: 32, lineHeight: 38 },
   copy: { marginTop: 10, marginBottom: 20, color: theme.muted, fontSize: 15, lineHeight: 22 },
+  loginPrompt: { marginBottom: 16, padding: 18, borderLeftWidth: 4, borderLeftColor: theme.red, borderRadius: 8, backgroundColor: theme.white },
+  loginPromptTitle: { color: theme.ink, fontSize: 17, fontWeight: '900' },
+  loginPromptCopy: { marginTop: 7, color: theme.muted, fontSize: 14, lineHeight: 21 },
+  loginButton: { minHeight: 46, marginTop: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 7, backgroundColor: theme.navy },
+  loginButtonText: { color: theme.white, fontSize: 14, fontWeight: '900' },
+  lockedAreas: { gap: 12 },
+  lockedItem: { minHeight: 94, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: '#F1EDE4', opacity: 0.72 },
   item: { minHeight: 94, marginBottom: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: theme.white },
+  empty: { padding: 20, borderWidth: 1, borderColor: theme.line, borderRadius: 8, backgroundColor: theme.white },
+  emptyText: { color: theme.muted, textAlign: 'center' },
+  arrow: { color: theme.red, fontSize: 28, lineHeight: 30 },
   pressed: { opacity: 0.82 },
   symbol: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
   symbolText: { color: theme.white, fontFamily: 'serif', fontSize: 20, fontWeight: '900' },
   itemText: { flex: 1 },
   itemTitle: { color: theme.ink, fontSize: 16, fontWeight: '900' },
   itemCopy: { marginTop: 5, color: theme.muted, fontSize: 13, lineHeight: 18 },
-  arrow: { color: theme.red, fontSize: 28, lineHeight: 30 },
+  lockIcon: { color: theme.red, fontSize: 28, lineHeight: 30 },
 })
