@@ -155,9 +155,7 @@ Os dados públicos de conexão ficam em [supabase.js](./services/supabase.js). A
 
 ## Dados dos jogos
 
-Os exercícios são obtidos do repositório público:
-
-`AldrickScholarOfSorrow/DadosJogosPropositoIngles`
+Os jogos carregam os dados do Supabase usando o serviço [gameData.js](./services/gameData.js). As consultas leem as tabelas `quiz_questions`, `drag_questions` e `hangman_words`, agrupando as linhas por nível para manter o formato consumido pelas telas existentes.
 
 Arquivos esperados:
 
@@ -165,24 +163,9 @@ Arquivos esperados:
 - `drag_and_drop.js` — frases para montar.
 - `hangmanWords.js` — palavras e dicas para o jogo da forca.
 
-O serviço [gameData.js](./services/gameData.js) tenta buscar os dados primeiro no GitHub Raw e, caso não consiga, tenta o CDN jsDelivr.
+Os arquivos locais em `DadosJogos/` contêm as estruturas usadas para os jogos. O esquema das tabelas Supabase está em [games_schema.sql](./supabase/games_schema.sql); ele habilita leitura pública e restringe inserção, edição e remoção ao usuário com `app_metadata.role = "admin"`.
 
-O conteúdo é interpretado como um array JavaScript contendo objetos agrupados por categoria. O carregador:
-
-1. Busca o texto dos arquivos remotos.
-2. Localiza o primeiro e o último colchete.
-3. Normaliza propriedades JavaScript sem aspas.
-4. Remove vírgulas finais.
-5. Converte o conteúdo em JSON.
-6. Valida se o resultado é uma lista e possui categorias.
-
-Em caso de falha de rede, formato inválido ou ausência de dados, o aplicativo mostra uma tela de erro com opção de tentar novamente.
-
-O utilitário [githubGames.js](./utils/githubGames.js) também contém URLs e funções auxiliares para carregar, interpretar e embaralhar os dados dos jogos.
-
-Os arquivos locais em `DadosJogos/` contêm as mesmas estruturas em arrays JavaScript. O esquema inicial para migrar esses registros para três tabelas do Supabase (`quiz_questions`, `drag_questions` e `hangman_words`) está em [games_schema.sql](./supabase/games_schema.sql). Esse script cria as tabelas, habilita RLS, permite leitura pública para os jogos e limita inserção, edição e remoção ao usuário com `app_metadata.role = "admin"`.
-
-Para carregar em lote as 96 perguntas, 90 frases e 60 palavras existentes, execute [games_seed.sql](./supabase/games_seed.sql) no SQL Editor do Supabase **depois** do esquema. O script ignora registros já existentes com a mesma categoria e texto para evitar duplicações. A aplicação continua usando a fonte remota até a troca do serviço de carregamento.
+Para carregar em lote as 96 perguntas, 90 frases e 60 palavras originais, execute [games_seed.sql](./supabase/games_seed.sql) no SQL Editor do Supabase depois do esquema. O script evita duplicar itens existentes com a mesma categoria e texto. Depois da importação, as mudanças feitas pelo admin nessas tabelas passam a ser usadas nas partidas.
 
 ## Identidade visual
 

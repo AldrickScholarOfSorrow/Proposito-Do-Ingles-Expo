@@ -1,71 +1,83 @@
-const DATA_BASE_URL = 'https://raw.githubusercontent.com/AldrickScholarOfSorrow/DadosJogosPropositoIngles/main'
-const JSDELIVR_BASE_URL = 'https://cdn.jsdelivr.net/gh/AldrickScholarOfSorrow/DadosJogosPropositoIngles@main'
+import { supabase } from './supabase'
 
-async function fetchJavaScriptArray(filename) {
-  let response
-  let source
+async function fetchRows(table, columns) {
+  const { data, error } = await supabase
+    .from(table)
+    .select(columns)
+    .order('category', { ascending: true })
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true })
 
-  for (const baseUrl of [DATA_BASE_URL, JSDELIVR_BASE_URL]) {
-    try {
-      response = await fetch(`${baseUrl}/${filename}`, {
-        method: 'GET',
-        headers: { Accept: 'text/plain' },
-      })
+  if (error) {
+    throw new Error(`Não foi possível carregar os dados de ${table} no Supabase: ${error.message}`)
+  }
 
-      if (response.ok) {
-        source = await response.text()
-        break
-      }
-    } catch (error) {
-      // tenta o próximo endereço
+  return data || []
+}
+
+function groupByCategory(rows, collectionKey, mapItem) {
+  const categories = new Map()
+
+  rows.forEach((row) => {
+    if (!categories.has(row.category)) {
+      categories.set(row.category, { category: row.category, [collectionKey]: [] })
     }
-  }
 
-  if (!source) {
-    throw new Error(`Snack não conseguiu acessar ${filename}. Verifique a rede ou o domínio raw/jsDelivr.`)
-  }
+    categories.get(row.category)[collectionKey].push(mapItem(row))
+  })
 
-  const start = source.indexOf('[')
-  const end = source.lastIndexOf(']')
+  return Array.from(categories.values())
+}
 
-  if (start < 0 || end <= start) {
-    throw new Error(`Formato inválido em ${filename}: array não encontrado`)
-  }
+async function getQuestions() {
+  const rows = await fetchRows(
+    'quiz_questions',
+    'category, sort_order, created_at, question, options, answer, tip',
+  )
 
-  let arraySource = source.slice(start, end + 1)
-  arraySource = arraySource
-    .replace(/([{,]\s*)([A-Za-z_$][A-Za-z0-9_$]*)(\s*:)/g, '$1"$2"$3')
-    .replace(/,\s*([}\]])/g, '$1')
+  return groupByCategory(rows, 'questions', (row) => ({
+    question: row.question,
+    options: row.options,
+    answer: row.answer,
+    tip: row.tip,
+  }))
+}
 
-  let value
-  try {
-    value = JSON.parse(arraySource)
-  } catch (error) {
-    throw new Error(`Dados inválidos em ${filename}: ${error.message}`)
-  }
+async function getDragQuestions() {
+  const rows = await fetchRows(
+    'drag_questions',
+    'category, sort_order, created_at, sentence, tip',
+  )
 
-  if (!Array.isArray(value)) {
-    throw new Error(`Dados inválidos em ${filename}: resposta não é uma lista`)
-  }
+  return groupByCategory(rows, 'questions', (row) => ({
+    sentence: row.sentence,
+    tip: row.tip,
+  }))
+}
 
-  if (!value.every((item) => item && typeof item.category === 'string')) {
-    throw new Error(`Dados inválidos em ${filename}: categoria ausente`)
-  }
+async function getHangmanWords() {
+  const rows = await fetchRows(
+    'hangman_words',
+    'category, sort_order, created_at, word, hint',
+  )
 
-  return value
+  return groupByCategory(rows, 'words', (row) => ({
+    word: row.word,
+    hint: row.hint,
+  }))
 }
 
 export const gameDataService = {
-  getQuestions: () => fetchJavaScriptArray('questionsfull.js'),
-  getDragQuestions: () => fetchJavaScriptArray('drag_and_drop.js'),
-  getHangmanWords: () => fetchJavaScriptArray('hangmanWords.js'),
+  getQuestions,
+  getDragQuestions,
+  getHangmanWords,
 }
 
 export async function testAllGameData() {
   const [quiz, drag, hangman] = await Promise.all([
-    fetchJavaScriptArray('questionsfull.js'),
-    fetchJavaScriptArray('drag_and_drop.js'),
-    fetchJavaScriptArray('hangmanWords.js'),
+    getQuestions(),
+    getDragQuestions(),
+    getHangmanWords(),
   ])
 
   return { quiz, drag, hangman }
